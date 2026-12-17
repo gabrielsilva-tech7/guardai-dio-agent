@@ -1,0 +1,103 @@
+────────────────────────────────────────
+☤ Hermes
+Achado 1: SQL Injection com bypass de autenticação
+
+- Onde: lab/login/antes/app.py:22
+- Contexto considerado: aplicação publicada na internet, conforme você
+  pediu. Embora o código atual escute apenas em 127.0.0.1 (:37), considero
+  o cenário hipotético de exposição pública.
+- Suposições: considero que um login aceito daria acesso a recursos
+  protegidos. No código mostrado, a resposta é apenas uma mensagem JSON;
+  não há sessão nem rota protegida.
+- Tríade afetada: confidencialidade e integridade, caso o login dê acesso
+  a dados ou ações protegidas.
+- Impacto: Médio no código visível; pode ser Alto se houver recursos
+  protegidos associados ao login.
+- Probabilidade: Alta no cenário de exposição pública, pois os campos do
+  formulário são inseridos diretamente na consulta.
+- Severidade: Alta, considerando impacto médio e probabilidade alta.
+- Referências: CWE-89 (SQL Injection); MITRE ATT&CK T1190 — Exploit
+  Public-Facing Application.
+
+Como a falha funciona: o código monta SQL concatenando o e-mail e a senha
+recebidos. Um atacante pode enviar valores que alterem a condição da
+consulta, fazendo o banco aceitar o login sem validar credenciais
+legítimas. Não incluí um payload de exploração; a causa é a mistura entre
+dados recebidos e instrução SQL.
+
+Correção: use parâmetros na consulta, para o banco tratar os campos como
+dados, e armazene hashes de senha em vez de senhas em texto puro. Uma
+versão corrigida:
+
+    """Login de laboratório. Use somente na sua própria máquina."""
+
+    import sqlite3
+
+    from flask import Flask, request
+    from werkzeug.security import check_password_hash, generate_password_hash
+
+    app = Flask(name)
+
+
+    def criar_banco():
+        conexao = sqlite3.connect(":memory:", check_same_thread=False)
+        conexao.execute(
+            "CREATE TABLE usuarios (email TEXT PRIMARY KEY, senha_hash TEXT NOT NULL)"
+        )
+        conexao.execute(
+            "INSERT INTO usuarios VALUES (?, ?)",
+            ("ana@lab.local", generate_password_hash("senha-de-teste")),
+        )
+        conexao.commit()
+        return conexao
+
+
+    banco = criar_banco()
+
+
+    def autenticar(email, senha):
+        usuario = banco.execute(
+            "SELECT senha_hash FROM usuarios WHERE email = ?", (email,)
+        ).fetchone()
+        return usuario is not None and check_password_hash(usuario[0], senha)
+
+
+    @app.post("/login")
+    def login():
+        email = request.form.get("email", "")
+        senha = request.form.get("senha", "")
+        if autenticar(email, senha):
+            return {"mensagem": "Login realizado"}
+        return {"mensagem": "E-mail ou senha inválidos"}, 401
+
+
+    if name == "main":
+        app.run(host="127.0.0.1", port=5000)
+
+Como validar: os testes existentes em lab/login/test_login.py cobrem o
+login legítimo, a rejeição da entrada que explorava a falha e o
+armazenamento da senha como hash. Tentei executá-los, mas não rodaram: o
+ambiente não tem Flask instalado (ModuleNotFoundError: No module named
+'flask'). Após instalar as dependências de lab/login/requirements.txt,
+execute python lab/login/test_login.py.
+
+O que ainda resta: o arquivo original também guarda a senha em texto puro
+(app.py:12–13), uma falha separada: se o banco ou seu conteúdo for
+exposto, a senha fica legível. A versão acima a armazena como hash. Para
+produção, ainda seriam necessários, entre outros controles, limite de
+tentativas de login e HTTPS.
+
+A técnica T1190 é apropriada para o cenário de uma aplicação vulnerável
+exposta publicamente; a referência oficial é MITRE ATT&CK — T1190.
+
+Se esse login estivesse ligado a uma área com dados protegidos, que parte
+da avaliação de impacto você elevaria?
+────────────────────────────────────────
+
+─ 59.5s · read 1 skill, 8 files · ran 1 command · searched 1 path · searched the web 1 time · 08:42 PM
+─────────────────────────────────────────────────────────────────────────────────────────────────────────── Analisar e corrigir vulnerabilidade em app.py ─
+❯ Plan a feature, then build it step by step
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ ☤ welcome · ~30.7K/1M · [░░░░░░░░░░] ~3% · ◎ 77.1% · ● live 29m · ◷ 8.3s · ↑ 80 t/s · 1m · ⏲ 59s · ✓ 10s · …dai-dio-agent  / commands · @ files · ! shell
+
+
