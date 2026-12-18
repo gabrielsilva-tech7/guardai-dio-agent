@@ -8,9 +8,9 @@ Nenhum modelo foi treinado. O agente aprende com o que está escrito nos arquivo
 
 ## 🎯 A especialização, e por quê
 
-Pergunte a um chat genérico "meu servidor está exposto na internet, o que eu faço?" e a tendência é receber uma lista de comandos. O problema é que a resposta certa depende do que ninguém perguntou: quem alcança o servidor, o que ele guarda, como ele é administrado. Um comando de firewall correto, aplicado sem esse contexto, pode trancar a pessoa para fora da própria máquina.
+Escolhi transformar o DIO Agent num mentor de segurança porque percebi que um chat comum, quando ouve "meu servidor está exposto, o que eu faço?", já sai dando comandos. Só que a resposta certa depende de coisas que ninguém perguntou: quem consegue acessar o servidor, o que está guardado nele e como eu entro nele. Se eu aplicasse um comando de firewall sem pensar nisso, poderia me trancar para fora da minha própria máquina.
 
-Por isso o GuardAI segue sempre o mesmo caminho:
+Por isso, fiz o agente seguir sempre o mesmo caminho, do jeito que um profissional de segurança faria:
 
 ```mermaid
 flowchart LR
@@ -21,7 +21,7 @@ flowchart LR
     E --> F[Validar]
 ```
 
-Ele continua sendo um mentor: explica o motivo de cada passo e termina verificando se a ideia ficou clara.
+Também quis que ele continuasse sendo um mentor. Em vez de só entregar a correção, ele explica o motivo de cada passo, porque o meu objetivo é aprender a analisar uma falha sozinho, e não apenas copiar a solução.
 
 ---
 
